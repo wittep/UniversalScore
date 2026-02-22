@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Universal Scorekeeper</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom Animation for Score Change */
+        @keyframes pop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.2); color: #fbbf24; }
+            100% { transform: scale(1); }
+        }
+        .animate-pop {
+            animation: pop 0.2s ease-in-out;
+        }
+        
+        /* Hide scrollbar for clean UI */
+        body::-webkit-scrollbar {
+            display: none;
+        }
+        
+        /* Input styling override */
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-100 font-sans min-h-screen flex flex-col items-center justify-center p-4 transition-colors duration-300 selection:bg-yellow-500 selection:text-black">
+
+    <!-- Main Container -->
+    <div class="w-full max-w-4xl bg-gray-800 rounded-3xl shadow-2xl overflow-hidden border border-gray-700">
+        
+        <!-- Header & Timer Section -->
+        <div class="bg-gray-850 p-6 text-center border-b border-gray-700 relative">
+            <h1 class="text-2xl font-bold tracking-wider text-gray-400 uppercase mb-4">Universal Scorekeeper</h1>
+            
+            <!-- Timer Display -->
+            <div class="flex flex-col items-center justify-center mb-2">
+                <div id="timer-display" class="text-5xl md:text-6xl font-mono font-bold text-yellow-400 tracking-widest mb-4 tabular-nums">
+                    00:00
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="timer.start()" class="px-4 py-1 bg-green-600 hover:bg-green-500 rounded text-sm font-bold transition">START</button>
+                    <button onclick="timer.pause()" class="px-4 py-1 bg-yellow-600 hover:bg-yellow-500 rounded text-sm font-bold transition">PAUSE</button>
+                    <button onclick="timer.reset()" class="px-4 py-1 bg-red-600 hover:bg-red-500 rounded text-sm font-bold transition">RESET</button>
+                </div>
+            </div>
+            
+            <!-- Settings Toggle -->
+            <button onclick="toggleSettings()" class="absolute top-4 right-4 text-gray-500 hover:text-white transition">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+            </button>
+        </div>
+
+        <!-- Settings Panel (Hidden by default) -->
+        <div id="settings-panel" class="hidden bg-gray-700 p-4 border-b border-gray-600 animate-fade-in">
+            <h3 class="text-sm font-bold text-gray-300 mb-2 uppercase">Konfigurasi Tombol Poin</h3>
+            <div class="grid grid-cols-3 gap-4">
+                <div>
+                    <label class="text-xs text-gray-400">Tombol 1</label>
+                    <input type="number" id="conf-btn-1" value="1" onchange="updateButtonConfig()" class="w-full bg-gray-900 border border-gray-600 rounded px-2 py-1 text-center focus:outline-none focus:border-yellow-500">
+                </div>
+                <div>
+                    <label class="text-xs text-gray-400">Tombol 2</label>
+                    <input type="number" id="conf-btn-2" value="2" onchange="updateButtonConfig()" class="w-full bg-gray-900 border border-gray-600 rounded px-2 py-1 text-center focus:outline-none focus:border-yellow-500">
+                </div>
+                <div>
+                    <label class="text-xs text-gray-400">Tombol 3</label>
+                    <input type="number" id="conf-btn-3" value="3" onchange="updateButtonConfig()" class="w-full bg-gray-900 border border-gray-600 rounded px-2 py-1 text-center focus:outline-none focus:border-yellow-500">
+                </div>
+            </div>
+        </div>
+
+        <!-- Scoreboard Area -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-0 md:divide-x divide-gray-700">
+            
+            <!-- Team A -->
+            <div class="p-8 flex flex-col items-center justify-center relative group">
+                <input type="text" id="name-a" value="TEAM A" oninput="saveState()" 
+                    class="bg-transparent text-3xl font-bold text-center text-blue-400 border-b-2 border-transparent hover:border-blue-400 focus:border-blue-400 focus:outline-none transition-all w-full mb-6 uppercase tracking-wide">
+                
+                <div id="score-a" class="text-9xl font-mono font-bold text-white mb-8 tabular-nums select-none transition-transform">0</div>
+
+                <div class="grid grid-cols-3 gap-3 w-full max-w-xs">
+                    <button id="btn-a-1" onclick="addScore('a', 0)" class="bg-gray-700 hover:bg-blue-600 text-white py-3 rounded-xl font-bold text-lg transition shadow-lg active:scale-95">+1</button>
+                    <button id="btn-a-2" onclick="addScore('a', 1)" class="bg-gray-700 hover:bg-blue-600 text-white py-3 rounded-xl font-bold text-lg transition shadow-lg active:scale-95">+2</button>
+                    <button id="btn-a-3" onclick="addScore('a', 2)" class="bg-gray-700 hover:bg-blue-600 text-white py-3 rounded-xl font-bold text-lg transition shadow-lg active:scale-95">+3</button>
+                </div>
+            </div>
+
+            <!-- Team B -->
+            <div class="p-8 flex flex-col items-center justify-center relative group">
+                <input type="text" id="name-b" value="TEAM B" oninput="saveState()" 
+                    class="bg-transparent text-3xl font-bold text-center text-red-400 border-b-2 border-transparent hover:border-red-400 focus:border-red-400 focus:outline-none transition-all w-full mb-6 uppercase tracking-wide">
+                
+                <div id="score-b" class="text-9xl font-mono font-bold text-white mb-8 tabular-nums select-none transition-transform">0</div>
+
+                <div class="grid grid-cols-3 gap-3 w-full max-w-xs">
+                    <button id="btn-b-1" onclick="addScore('b', 0)" class="bg-gray-700 hover:bg-red-600 text-white py-3 rounded-xl font-bold text-lg transition shadow-lg active:scale-95">+1</button>
+                    <button id="btn-b-2" onclick="addScore('b', 1)" class="bg-gray-700 hover:bg-red-600 text-white py-3 rounded-xl font-bold text-lg transition shadow-lg active:scale-95">+2</button>
+                    <button id="btn-b-3" onclick="addScore('b', 2)" class="bg-gray-700 hover:bg-red-600 text-white py-3 rounded-xl font-bold text-lg transition shadow-lg active:scale-95">+3</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Global Controls -->
+        <div class="bg-gray-850 p-6 border-t border-gray-700 flex justify-center gap-4">
+            <button onclick="undo()" class="flex items-center gap-2 px-6 py-3 bg-gray-700 hover:bg-gray-600 rounded-lg font-bold text-gray-300 transition shadow active:scale-95">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M9.707 16.707a1 1 0 01-1.414 0l-6-6a1 1 0 010-1.414l6-6a1 1 0 011.414 1.414L5.414 9H17a1 1 0 110 2H5.414l4.293 4.293a1 1 0 010 1.414z" clip-rule="evenodd" />
+                </svg>
+                UNDO
+            </button>
+            <button onclick="resetAll()" class="flex items-center gap-2 px-6 py-3 bg-gray-700 hover:bg-red-900/50 text-red-400 hover:text-red-300 rounded-lg font-bold transition shadow active:scale-95">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z" clip-rule="evenodd" />
+                </svg>
+                RESET ALL
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // --- STATE MANAGEMENT ---
+        const defaultState = {
+            scores: { a: 0, b: 0 },
+            names: { a: "TEAM A", b: "TEAM B" },
+            buttonValues: [1, 2, 3], // Default point values
+            history: [] // Stack for undo
+        };
+
+        let appState = JSON.parse(localStorage.getItem('scoreKeeperState')) || JSON.parse(JSON.stringify(defaultState));
+
+        // --- DOM ELEMENTS ---
+        const els = {
+            scoreA: document.getElementById('score-a'),
+            scoreB: document.getElementById('score-b'),
+            nameA: document.getElementById('name-a'),
+            nameB: document.getElementById('name-b'),
+            settingsPanel: document.getElementById('settings-panel'),
+            confInputs: [
+                document.getElementById('conf-btn-1'),
+                document.getElementById('conf-btn-2'),
+                document.getElementById('conf-btn-3')
+            ],
+            btnsA: [
+                document.getElementById('btn-a-1'),
+                document.getElementById('btn-a-2'),
+                document.getElementById('btn-a-3')
+            ],
+            btnsB: [
+                document.getElementById('btn-b-1'),
+                document.getElementById('btn-b-2'),
+                document.getElementById('btn-b-3')
+            ]
+        };
+
+        // --- INITIALIZATION ---
+        function init() {
+            // Restore UI from State
+            els.scoreA.innerText = appState.scores.a;
+            els.scoreB.innerText = appState.scores.b;
+            els.nameA.value = appState.names.a;
+            els.nameB.value = appState.names.b;
+            
+            // Restore Button Config
+            appState.buttonValues.forEach((val, idx) => {
+                els.confInputs[idx].value = val;
+            });
+            
+            updateButtonLabels();
+        }
+
+        // --- CORE FUNCTIONS ---
+
+        function saveState() {
+            // Update names from inputs
+            appState.names.a = els.nameA.value;
+            appState.names.b = els.nameB.value;
+            localStorage.setItem('scoreKeeperState', JSON.stringify(appState));
+        }
+
+        function updateButtonConfig() {
+            // Get values from settings inputs
+            const newValues = els.confInputs.map(input => parseInt(input.value) || 0);
+            appState.buttonValues = newValues;
+            updateButtonLabels();
+            saveState();
+        }
+
+        function updateButtonLabels() {
+            appState.buttonValues.forEach((val, idx) => {
+                const sign = val >= 0 ? '+' : '';
+                const label = `${sign}${val}`;
+                els.btnsA[idx].innerText = label;
+                els.btnsB[idx].innerText = label;
+            });
+        }
+
+        function addScore(team, btnIndex) {
+            const points = appState.buttonValues[btnIndex];
+            
+            // Push to history for Undo
+            appState.history.push({ team: team, points: points });
+            if (appState.history.length > 50) appState.history.shift(); // Limit history
+
+            // Update Score
+            appState.scores[team] += points;
+            
+            // Render & Animate
+            renderScore(team);
+            saveState();
+        }
+
+        function undo() {
+            if (appState.history.length === 0) return;
+
+            const lastAction = appState.history.pop();
+            appState.scores[lastAction.team] -= lastAction.points;
+            
+            renderScore(lastAction.team);
+            saveState();
+        }
+
+        function resetAll() {
+            if(confirm("Reset semua skor dan timer ke 0?")) {
+                appState.scores.a = 0;
+                appState.scores.b = 0;
+                appState.history = [];
+                renderScore('a');
+                renderScore('b');
+                timer.reset();
+                saveState();
+            }
+        }
+
+        function renderScore(team) {
+            const el = team === 'a' ? els.scoreA : els.scoreB;
+            el.innerText = appState.scores[team];
+            
+            // Trigger Animation
+            el.classList.remove('animate-pop');
+            void el.offsetWidth; // Trigger reflow
+            el.classList.add('animate-pop');
+        }
+
+        function toggleSettings() {
+            els.settingsPanel.classList.toggle('hidden');
+        }
+
+        // --- TIMER LOGIC ---
+        const timer = {
+            seconds: 0,
+            interval: null,
+            isRunning: false,
+            
+            start: function() {
+                if (this.isRunning) return;
+                this.isRunning = true;
+                this.interval = setInterval(() => {
+                    this.seconds++;
+                    this.updateDisplay();
+                }, 1000);
+            },
+            
+            pause: function() {
+                this.isRunning = false;
+                clearInterval(this.interval);
+            },
+            
+            reset: function() {
+                this.pause();
+                this.seconds = 0;
+                this.updateDisplay();
+            },
+            
+            updateDisplay: function() {
+                const m = Math.floor(this.seconds / 60).toString().padStart(2, '0');
+                const s = (this.seconds % 60).toString().padStart(2, '0');
+                document.getElementById('timer-display').innerText = `${m}:${s}`;
+            }
+        };
+
+        // Run Init
+        init();
+
+    </script>
+</body>
+</html>
